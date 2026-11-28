@@ -145,9 +145,9 @@ Expect about ±1 point of difference from GPU non-determinism. The T4 time per r
   switched to exact match and recomputed all saved results from the stored predictions; no retraining was needed.
   Every method was scaled by the same factor of 3, so no ranking changed. The original notebook still contains
   the old scoring.
-- **Hypothesis H3 was restated during the project.** Our original notebook predicted that LoRA+ would *increase*
+- **Prediction P3 (the mechanism prediction) was restated during the project.** Our original notebook predicted that LoRA+ would *increase*
   the share of the update that comes from `A`. After the first results we re-read §3 of the paper. It says `B`
-  is the under-updated matrix under equal learning rates, so we restated H3 as "LoRA+ rebalances the per-step
+  is the under-updated matrix under equal learning rates, so we restated P3 as "LoRA+ rebalances the per-step
   terms δ<sub>A</sub>, δ<sub>B</sub>". The weight-share measurement was not changed. The δ measurement was added
   afterwards to test the paper's mechanism directly. Under the restated hypothesis the result is still negative:
   under plain LoRA, δ<sub>B</sub> is already slightly *larger* than δ<sub>A</sub>, the opposite of the paper's

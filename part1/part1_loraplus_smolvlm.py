@@ -91,7 +91,8 @@ if cli.dataset == "textvqa":
     # Harder, OCR-heavy task: tests the paper's caveat that LoRA+ matters more when feature learning is needed.
     # Validation split only (5000 Qs, 10 answers each), split by image like VQAv2. Smaller re-tuning grid.
     DATASET = "lmms-lab-encoder/textvqa"
-    GRID_LR_A, GRID_RATIO = [1e-4, 2e-4, 5e-4, 1e-3], [1, 4, 16]   # 1e-3 added: 5e-4 was the edge of the grid
+    # 1e-3 added: 5e-4 was the edge of the grid. 5e-5 and lambda=32 added: the LoRA+ optimum (1e-4, 16) was a corner.
+    GRID_LR_A, GRID_RATIO = [5e-5, 1e-4, 2e-4, 5e-4, 1e-3], [1, 4, 16, 32]
 
 QUICK = cli.quick
 if QUICK:

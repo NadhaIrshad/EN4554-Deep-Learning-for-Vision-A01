@@ -22,7 +22,7 @@ plt.rcParams.update({"font.family": "serif", "font.size": 8, "axes.edgecolor": G
                      "axes.spines.top": False, "axes.spines.right": False})
 
 # ---- Figure 1: (eta_A, lambda) grids, val accuracy, both datasets -------------------------------------------------
-fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.3), gridspec_kw={"width_ratios": [4, 3]})
+fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.5), gridspec_kw={"width_ratios": [4, 4]})   # both grids are 4 lambdas wide
 for ax, (path, title) in zip(axes, [(V, "VQAv2 (exact match, val)"), (T, "TextVQA (VQA accuracy, val)")]):
     g = pd.read_csv(f"{path}/grid.csv")
     piv = g.pivot(index="lr_A", columns="ratio", values="val_acc")

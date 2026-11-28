@@ -129,7 +129,8 @@ Expect about ±1 point of difference from GPU non-determinism. The T4 time per r
 - **Model selection:** on the val split only. The test split is used only for the final numbers.
 - **Grids:**
   - VQAv2: η<sub>A</sub> ∈ {5e-5, 1e-4, 2e-4, 5e-4} × λ ∈ {1, 4, 16, 32}.
-  - TextVQA: η<sub>A</sub> ∈ {1e-4, 2e-4, 5e-4, 1e-3} × λ ∈ {1, 4, 16}.
+  - TextVQA: η<sub>A</sub> ∈ {5e-5, 1e-4, 2e-4, 5e-4, 1e-3} × λ ∈ {1, 4, 16, 32}. The 5e-5 row and λ = 32
+    column were added after the first grid, because the LoRA+ optimum (1e-4, 16) sat at its corner; it did not move.
   - Each grid cell is a short run (1500 examples, 1 epoch). The λ = 1 column is the learning-rate sweep for
     plain LoRA.
   - Both selected optima are inside their grids. The 1e-3 row for TextVQA was added after review, because 5e-4 was

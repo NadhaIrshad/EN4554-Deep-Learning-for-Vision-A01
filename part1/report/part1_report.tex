@@ -27,25 +27,27 @@
 \begin{titlepage}
     \centering
     \vspace*{1cm}
-    
+
     % Replace 'logo.png' with the path to your image file
     \includegraphics[width=0.5\textwidth]{logo.png} \\[1.5cm]
-    
-    {\Large Department of Electronic \& Telecommunication Engineering \\ 
+
+    {\Large Department of Electronic \& Telecommunication Engineering \\
     University of Moratuwa, Sri Lanka} \\[1cm]
-    
+
     {\Large EN4554 Deep Learning for Vision} \\[1cm]
-    
+
     {\Large \textbf{Assignment 1: LoRA finetuning and LLM tool-calling} \\[1cm]
 
     {\Large Manawadu D.N.  220380J} \\
     {\Large Nadha M.I.  220409J} \\[1cm]
     \small GitHub: \url{https://github.com/NadhaIrshad/EN4554-Deep-Learning-for-Vision-A01.git}}\\[1cm]
 
-    {\Large Date: 16.10.2026} \\[1cm]
-    
+    {\Large Date: 28.11.2026} \\[1cm]
+
     \vfill
 \end{titlepage}
+
+\noindent {\Large \textbf{Part 1: LoRA Finetuning for Vision Language Models}}
 
 \section{Central claim of the paper}
 LoRA+~\cite{loraplus} argues that standard LoRA~\cite{lora}, which uses one learning rate for both adapter matrices
@@ -109,9 +111,10 @@ questions, using the standard VQA accuracy over the 10 annotator answers. TextVQ
 requires reading text in the image, so the model must learn more new visual features (P4).
 
 \textbf{Protocol.} \emph{Selection} uses the val split only. Grid: VQAv2 $\etaA\in\{5\mathrm{e}{-5}, 1\mathrm{e}{-4},
-2\mathrm{e}{-4}, 5\mathrm{e}{-4}\} \times \lambda\in\{1,4,16,32\}$; TextVQA $\{1,2,5,10\}\mathrm{e}{-4}\times\{1,4,16\}$.
-The $\lambda=1$ column is a learning-rate sweep for plain LoRA, so the baseline is tuned as in the paper; LoRA's
-optimum is interior on both grids. Grid runs are shorter than final runs (1500 examples and 1 epoch, vs.\ 3000 and
+2\mathrm{e}{-4}, 5\mathrm{e}{-4}\} \times \lambda\in\{1,4,16,32\}$; TextVQA $\{0.5,1,2,5,10\}\mathrm{e}{-4}\times
+\{1,4,16,32\}$. The $\lambda=1$ column is a learning-rate sweep for plain LoRA, so the baseline is tuned as in the
+paper. On both grids, every neighbour of each method's optimum was tested and scored lower (the TextVQA grid was
+extended for this; the LoRA+ optimum did not move). Grid runs are shorter than final runs (1500 examples and 1 epoch, vs.\ 3000 and
 2 epochs). \emph{Comparison:} tuned LoRA, tuned LoRA+, and LoRA+ with the paper's $\lambda=16$ applied at LoRA's
 tuned $\etaA$ without retuning (``drop-in''), each with 3 training seeds (42/43/44), reported on the \emph{test}
 split. \emph{Metrics:} test accuracy and the grid optimum (P1); for speed (P2), the number of seeds that reach 95\%
@@ -120,6 +123,7 @@ checked every $\approx$94 steps, val loss every $\approx$37); $\log_{10}(\delta_
 on a fixed batch of 4 val examples, median over the layers of each tower (P3); and accuracy by question type (P4). All runs used an RTX\,4090
 ($\approx$10\,min per 750-step run). Training uses fp16, not bf16, so it also runs on a Colab T4; we estimate
 25--40\,min per run there, but have not measured it.
+
 
 \section{Results and interpretation}
 \begin{figure}[t]
@@ -192,7 +196,8 @@ $\delta_A$ and $\delta_B$ are within a factor of 2.5--5 of each other in the tex
 ($\log_{10}(\delta_A/\delta_B)\approx-0.4$ on VQAv2, $-0.7$ on TextVQA), so there is no order-of-magnitude imbalance
 to correct. The sign is also the \emph{opposite} of the prediction: with equal learning rates and $B_0=0$ the paper
 predicts that $B$ is under-updated ($\delta_B < \delta_A$), but we find $\delta_B > \delta_A$. Raising $\etaB$
-(global LoRA+) therefore moves the two terms further apart ($-0.6$), not closer. The weight-space view agrees: the
+(global LoRA+) therefore moves the two terms further apart on VQAv2 ($-0.4\to-0.6$) and leaves them unchanged on
+TextVQA, never closer. The weight-space view agrees: the
 share of $\Delta W$ that comes from updating $A$, $\|B(A-A_0)\| / (\|BA_0\| + \|B(A-A_0)\|)$, drops from 0.24 to
 0.12 on VQAv2 (0.38 to 0.10 on TextVQA). LoRA+ does shift the update towards $B$, as intended, but $B$ had no
 deficit to fix. Width alone does not explain this. The analysis in~\cite{loraplus} is asymptotic (App.~A.1), but the
@@ -231,8 +236,7 @@ accuracy and speed. Measuring the paper's own mechanism shows why: in this setup
 already close to balanced, with $B$ slightly ahead rather than behind. In the VLM setting, a large $B$ learning
 rate specifically hurts the vision encoder ($-4.5\pm0.6$ points), and scaling $\lambda$ by layer width does not fix
 it. \textbf{Limitations:} one model size; a single-seed grid at a shorter budget than the final runs, which does not
-always predict the full-budget ranking; the tuned TextVQA LoRA+ setting lies at a corner of its grid (smallest
-$\etaA$, largest $\lambda$), so LoRA+ may be slightly under-tuned there; exact-match accuracy and a question-level
+always predict the full-budget ranking; exact-match accuracy and a question-level
 (not image-level) split on VQAv2, because the subset has a single answer and no image IDs; test gaps of $\sim$2
 points are within sampling noise; re-running the same seed varies by $\approx$1 point due to GPU non-determinism. \textbf{Code:} \texttt{part1/part1\_loraplus\_smolvlm.py} runs every experiment
 (\texttt{--experiment \{main,delta,connector,tower\}}); \texttt{--experiment single} retrains one main-table run from
@@ -247,4 +251,8 @@ scratch, and \texttt{part1/colab\_reproduce\_part1.ipynb} does so on a Colab T4 
 \bibitem{vqav2} Y.~Goyal et al. Making the V in VQA matter. CVPR, 2017.
 \bibitem{textvqa} A.~Singh et al. Towards VQA models that can read. CVPR, 2019.
 \end{thebibliography}}
+
+\newpage
+\noindent {\Large \textbf{Part 2: LLM Agents: Tool Calling}}
+
 \end{document}

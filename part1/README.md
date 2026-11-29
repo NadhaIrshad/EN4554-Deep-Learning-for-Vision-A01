@@ -50,7 +50,7 @@ The per-run numbers behind every table are in `outputs/*/runs/*/results.json`.
 |---|---|
 | `part1_loraplus_smolvlm.py` | **The experiment.** Data split, assistant-only-loss collator, LoRA+ optimiser (two AdamW groups: `lora_B` at λ·η, everything else at η), VQA evaluation, probes (validation accuracy, A/B weight shares, the paper's δ<sub>A</sub>/δ<sub>B</sub>), tables and plots. |
 | `analyze_by_difficulty.py` | Accuracy split by question type, from the saved predictions (no GPU needed). |
-| `part1_loraplus_submission.ipynb` | **The submission notebook.** Rebuilds every table and figure in the report from `outputs/` (no GPU), lists the command for each experiment, and can retrain a main-table run (`RUN_TRAINING = True`). |
+| `EN4554_Part1.ipynb` | **The submission notebook.** Rebuilds every table and figure in the report from `outputs/` (no GPU), lists the command for each experiment, and can retrain a main-table run (`RUN_TRAINING = True`). |
 | `colab_reproduce_part1.ipynb` | Retrains the main LoRA vs LoRA+ comparison from scratch on a free Colab T4 (see below). |
 | `outputs/part1_loraplus/` | VQAv2 results: `grid.csv`, `main_table.csv`, `delta_*`, `connector_*`, `difficulty_*`, plots, and one `runs/<name>/results.json` per training run. |
 | `outputs/part1_loraplus_textvqa/` | TextVQA results (same structure, plus `tower_*`). |

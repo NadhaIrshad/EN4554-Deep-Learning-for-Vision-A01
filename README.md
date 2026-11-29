@@ -4,15 +4,15 @@ Manawadu D.N. (220380J), Nadha M.I. (220409J)
 
 | Part | Topic | Notebook | Details |
 |---|---|---|---|
-| 1 | LoRA variant on a vision–language model: does **LoRA+** transfer to SmolVLM-256M? | [`part1/part1_loraplus_submission.ipynb`](part1/part1_loraplus_submission.ipynb) | [`part1/README.md`](part1/README.md) |
-| 2 | LoRA fine-tuning a small LLM (Qwen2.5-0.5B-Instruct) for tool calling | [`part2/part2_ToolCalling_LoRA_submission.ipynb`](part2/part2_ToolCalling_LoRA_submission.ipynb) | – |
+| 1 | LoRA variant on a vision–language model: does **LoRA+** transfer to SmolVLM-256M? | [`part1/EN4554_Part1.ipynb`](part1/EN4554_Part1.ipynb) | [`part1/README.md`](part1/README.md) |
+| 2 | LoRA fine-tuning a small LLM (Qwen2.5-0.5B-Instruct) for tool calling | [`part2/EN4554_Part2.ipynb`](part2/EN4554_Part2.ipynb) | – |
 
 The assignment brief is in `EN4554_Assignment.pdf`. Both notebooks are saved **with their outputs**, so every number
 in the report can be read directly from them without running anything.
 
 ## Reproducing the results
 
-### Part 1: `part1/part1_loraplus_submission.ipynb`
+### Part 1: `part1/EN4554_Part1.ipynb`
 
 The notebook rebuilds every table and figure in the Part 1 report from the saved results in `part1/outputs/`. Those
 results were produced by `part1/part1_loraplus_smolvlm.py` on an RTX 4090; the notebook lists the exact command for
@@ -21,7 +21,7 @@ each experiment.
 **Rebuild all tables and figures (no GPU, under a minute):**
 
 1. Open the notebook in Colab (File → Open notebook → GitHub → paste this repository's URL → choose
-   `part1/part1_loraplus_submission.ipynb`), or locally in Jupyter from inside `part1/`.
+   `part1/EN4554_Part1.ipynb`), or locally in Jupyter from inside `part1/`.
 2. Runtime → Run all.
 
 On a fresh Colab runtime the first cell clones this repository to get the code and the saved results. Locally it needs
@@ -40,13 +40,13 @@ estimate 25–40 min per run (not measured). Expect about ±1 point of differenc
 To rerun every experiment (grid, 3-seed comparison, δ, connector and tower ablation on both datasets, about 9 GPU-hours
 on an RTX 4090), see [`part1/README.md`](part1/README.md).
 
-### Part 2: `part2/part2_ToolCalling_LoRA_submission.ipynb`
+### Part 2: `part2/EN4554_Part2.ipynb`
 
 The notebook is self-contained: it builds the agent and the five tools, generates the train / val / test data, evaluates
 the baseline and the engineered-prompt baseline, trains the LoRA adapter, evaluates it, and runs the failure analysis.
 
 1. Open the notebook in Colab (File → Open notebook → GitHub → paste this repository's URL → choose
-   `part2/part2_ToolCalling_LoRA_submission.ipynb`).
+   `part2/EN4554_Part2.ipynb`).
 2. Runtime → Change runtime type → **T4 GPU**.
 3. Runtime → Run all. Allow Google Drive access when asked: the adapter, checkpoints and result tables are saved to
    `MyDrive/en4554_part2_colab_final_v1/`, so a disconnected session resumes where it stopped.

@@ -11,8 +11,11 @@
 \usepackage[font=small,labelfont=bf,skip=3pt]{caption}
 \usepackage[compact]{titlesec}
 \usepackage{enumitem}
+\usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \setlist{nosep,leftmargin=1.2em}
+\setlist[description]{font=\normalfont\bfseries,leftmargin=0pt,labelsep=0.5em}   % Part 2
+\setlist[itemize,2]{label=--,leftmargin=1.2em}                                    % Part 2
 \titlespacing*{\section}{0pt}{6pt}{3pt}
 \titlespacing*{\subsection}{0pt}{4pt}{2pt}
 \setlength{\parskip}{2pt}
@@ -20,6 +23,12 @@
 
 \newcommand{\etaA}{\eta_A}
 \newcommand{\etaB}{\eta_B}
+
+% Part 2 helpers
+\definecolor{muted}{gray}{0.35}
+\newcommand{\tool}[1]{\texttt{#1}}
+\newcommand{\note}[1]{{\color{muted}#1}}
+\newenvironment{tablebox}{\par\vspace{2pt}\begin{center}\small}{\end{center}\vspace{-2pt}}
 
 
 
@@ -76,12 +85,9 @@ We test it through four predictions, each tied to one part of the paper's claim 
         $\lambda > 1$ and beats tuned LoRA ($\lambda = 1$) on validation and test accuracy.
   \item \textbf{P2 (speed):} tuned LoRA+ reaches tuned LoRA's final validation loss or accuracy in fewer steps.
   \item \textbf{P3 (mechanism):} with $\lambda = 1$, $\delta_A$ and $\delta_B$ are strongly unbalanced ($B$
-        under-updated), and LoRA+ moves them towards balance.\footnote{Our project notebook originally predicted
-        the opposite direction (LoRA+ raises $A$'s share of $\Delta W$). After the first results we re-read \S3
-        of~\cite{loraplus}, which identifies $B$ as the under-updated matrix, and restated this prediction. The
-        weight-share measurement was not changed; the $\delta$ measurement was added afterwards to test the
-        paper's mechanism directly. The restated prediction still fails (\S5). Full account:
-        \texttt{part1/README.md}.}
+        under-updated), and LoRA+ moves them towards balance.\footnote{Restated after first results: our notebook
+        originally predicted the opposite direction; \S3 of~\cite{loraplus} identifies $B$ as under-updated. The
+        $\delta$ measurement was added afterwards. It still fails (\S5); see \texttt{part1/README.md}.}
   \item \textbf{P4 (harder task):} the LoRA+ gain is larger on an OCR-heavy task (TextVQA) and on harder question
         types.
 \end{itemize}
@@ -120,9 +126,9 @@ tuned $\etaA$ without retuning (``drop-in''), each with 3 training seeds (42/43/
 split. \emph{Metrics:} test accuracy and the grid optimum (P1); for speed (P2), the number of seeds that reach 95\%
 of tuned LoRA's final val accuracy and that reach its final val loss, with the median step (val accuracy is
 checked every $\approx$94 steps, val loss every $\approx$37); $\log_{10}(\delta_A/\delta_B)$, logged every 25 steps
-on a fixed batch of 4 val examples, median over the layers of each tower (P3); and accuracy by question type (P4). All runs used an RTX\,4090
-($\approx$10\,min per 750-step run). Training uses fp16, not bf16, so it also runs on a Colab T4; we estimate
-25--40\,min per run there, but have not measured it.
+on a fixed batch of 4 val examples, median over the layers of each tower (P3); and accuracy by question type (P4).
+All runs used an RTX\,4090 ($\approx$10\,min per run); the fp16 code also runs on a Colab T4 (estimated, not
+measured: 25--40\,min per run).
 
 
 \section{Results and interpretation}
@@ -139,7 +145,8 @@ on a fixed batch of 4 val examples, median over the layers of each tower (P3); a
   \centering\small
   \caption{\textbf{Baseline vs.\ adapted (P1, P2).} Test accuracy, mean $\pm$ std over 3 seeds. Speed: seeds that
   reach 95\% of tuned LoRA's final val accuracy (Acc$_{95}$) or its final val loss (Loss), with the median step
-  where at least half the seeds reach it. Settings $(\etaA,\lambda)$, VQAv2 / TextVQA: LoRA (2e-4, 1) / (5e-4, 1);
+  where at least half the seeds reach it. Both targets are means over LoRA's 3 seeds, so LoRA itself need not reach
+  them in every seed. Settings $(\etaA,\lambda)$, VQAv2 / TextVQA: LoRA (2e-4, 1) / (5e-4, 1);
   LoRA+ (1e-4, 4) / (1e-4, 16); drop-in (2e-4, 16) / (5e-4, 16).}
   \label{tab:main}
   \begin{tabular}{@{}lcccccc@{}}
@@ -171,9 +178,8 @@ $\etaA = 1\mathrm{e}{-4}$: $34.9\to37.6$), but simply raising LoRA's single lear
 $\lambda$ compensates for a learning rate that is too small; it does not reach a better optimum. The tuned gaps
 ($\lesssim$2 points) are within sampling noise (300 val and $\approx$500 test questions; the $\pm$ values above
 reflect seed variance only), so the evidence shows that LoRA+ is \emph{not better} than tuned LoRA, not that it is
-worse. The noise also affects selection: on TextVQA, $\etaA=10^{-4}$ beats the selected $5\cdot10^{-4}$ on test
-(45.0 vs.\ 43.0) but loses on val (38.9 vs.\ 41.0), and at $\etaA = 10^{-4}$ the short grid runs rank $\lambda=16$
-above $\lambda=1$ while the full runs reverse the order. Using the paper's $\lambda = 16$ without retuning $\etaA$
+worse. Noise also affects selection: on TextVQA, $\etaA=10^{-4}$ beats the selected $5\cdot10^{-4}$ on test
+(45.0 vs.\ 43.0) but not on val (38.9 vs.\ 41.0). Using the paper's $\lambda = 16$ without retuning $\etaA$
 is clearly harmful: it is unstable on VQAv2 ($\pm6.2$) and falls below zero-shot on TextVQA.
 
 \textbf{P2 (speed) fails} (Table~\ref{tab:main}). On VQAv2 both methods reach LoRA's final val loss at the same
@@ -207,9 +213,11 @@ steps on 3000 examples), rank 8, the VQA task, or the strongly pretrained SigLIP
 in this setup, the imbalance that LoRA+ is designed to correct is not present.
 
 \textbf{P4 (harder task) fails.} LoRA+ shows no gain on the harder TextVQA task either ($-1.7$ points, see P1). By
-question type, LoRA+ minus LoRA is $-1.5$ (yes/no), $-1.0$ (number) and $-0.2$ (other) on VQAv2, and $-2.9$ (answer
-appears in the OCR tokens) and $-0.8$ (answer not in the OCR tokens) on TextVQA. Most of these gaps are within
-noise, so we read them as no sign of a larger gain on harder questions, not as a consistent loss.
+question type, LoRA+ minus LoRA is $-1.4$ (yes/no), $-1.0$ (number) and $-0.1$ (other) on VQAv2, and $-2.9$ (answer
+appears in the OCR tokens) and $-0.7$ (answer not in the OCR tokens) on TextVQA. Most of these gaps are within
+noise, so we read them as no sign of a larger gain on harder questions, not as a consistent loss. Caveat:
+TextVQA's higher zero-shot score and smaller fine-tuning gain (+10.3 vs.\ +24.9; metrics differ) suggest it may
+need \emph{less} adaptation than VQAv2.
 
 \textbf{Further experiment 1: width-scaled $\lambda$ on the VLM connector does not help.} We also adapted the
 12288-wide connector (3 seeds, VQAv2). Width-scaled $\lambda$ (connector $\lambda \approx 21$, vision MLP
@@ -238,21 +246,109 @@ rate specifically hurts the vision encoder ($-4.5\pm0.6$ points), and scaling $\
 it. \textbf{Limitations:} one model size; a single-seed grid at a shorter budget than the final runs, which does not
 always predict the full-budget ranking; exact-match accuracy and a question-level
 (not image-level) split on VQAv2, because the subset has a single answer and no image IDs; test gaps of $\sim$2
-points are within sampling noise; re-running the same seed varies by $\approx$1 point due to GPU non-determinism. \textbf{Code:} \texttt{part1/part1\_loraplus\_smolvlm.py} runs every experiment
-(\texttt{--experiment \{main,delta,connector,tower\}}); \texttt{--experiment single} retrains one main-table run from
-scratch, and \texttt{part1/colab\_reproduce\_part1.ipynb} does so on a Colab T4 (see \texttt{part1/README.md}).
+points are within sampling noise; re-running the same seed varies by $\approx$1 point due to GPU non-determinism. \textbf{Code:}
+\texttt{part1/part1\_loraplus\_smolvlm.py} runs every experiment; \texttt{part1/colab\_reproduce\_part1.ipynb}
+retrains a main-table run on a Colab T4 (see \texttt{part1/README.md}).
 
-\vspace{-4pt}
-{\small
+\newpage
+
+\noindent {\Large \textbf{Part 2: Teaching a Small LLM to Call Tools with LoRA}}
+
+%-------------------------------------------------------------------
+\section*{1. Experimental Setup}
+\begin{description}
+  \item[Agent.] Qwen2.5-0.5B-Instruct~\cite{qwen25} (494M), greedy decoding. Each step parses a \tool{<tool\_call>}, runs the
+        tool and returns the result. The loop stops on a plain-text reply or after 4 steps.
+  \item[Tools.] \tool{calculator}, \tool{convert\_units}, \tool{get\_weather}, \tool{get\_product\_price},
+        \tool{get\_calendar\_events}. Weather, prices and the calendar use made-up data, so a tool call is required.
+  \item[Data.] Template-generated: 687 train, 40 validation, 100 test. The test set has 77 tool requests (18 need two
+        chained calls) and 23 no-tool requests, with new phrasings, unseen cities and products, and new date formats.
+  \item[LoRA~\cite{lora}.] $r=16$, $\alpha=32$, dropout 0.05 on all attention and MLP projections (1.75\% of weights);
+        2 epochs, lr $2\times10^{-4}$ (cosine), effective batch 16, fp16; loss on assistant turns only; seed 42.
+\end{description}
+
+%-------------------------------------------------------------------
+\section*{2. Results}
+\begin{tablebox}
+\captionof{table}{Baseline vs.\ LoRA on the 100 test requests (\%). \emph{Eng.\ prompt} is the untouched model with a
+longer, rule-based prompt.}\label{tab:p2main}
+\begin{tabular}{@{}l l ccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Measured on} & \textbf{Baseline} & \textbf{Eng.\ prompt} & \textbf{LoRA} \\
+\midrule
+Call validity \note{(well-formed \tool{<tool\_call>})} & 77 tool requests    & 81.8 & 84.4 & \textbf{100.0} \\
+Call accuracy \note{(right tool and arguments)}        & 77 tool requests    & 55.8 & 51.9 & \textbf{87.0}  \\
+Abstention \note{(no call when none is needed)}        & 23 no-tool requests & 34.8 & 43.5 & \textbf{100.0} \\
+\midrule
+Task success \note{(correct final answer)}             & all 100 requests    & 51.0 & 48.0 & \textbf{90.0}  \\
+\bottomrule
+\end{tabular}
+\end{tablebox}
+
+LoRA raises task success from \textbf{51\% to 90\%}. Every call the baseline attempted was already well-formed, so its
+lower validity comes only from requests where it never called a tool. After fine-tuning, all single-call lookups and
+conversions are correct, even for unseen entities and date formats. Two-step requests improve the most
+(17\% $\rightarrow$ 78\%) but remain the hardest.
+
+%-------------------------------------------------------------------
+\section*{3. Failure Analysis}
+
+\begin{tablebox}
+\captionof{table}{Number of failures by type.}\label{tab:fail}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Failure type} & \textbf{Baseline} & \textbf{Eng.\ prompt} & \textbf{LoRA} \\
+\midrule
+Called a tool it did not need & 15 & 13 & 0 \\
+Answered without calling      & 14 & 11 & 0 \\
+Stopped after the first call  & 10 &  9 & 4 \\
+Wrong or non-existent tool    &  5 & 11 & 1 \\
+Wrong argument                &  2 &  2 & 2 \\
+Wrong final answer            &  3 &  6 & 3 \\
+\midrule
+\textbf{Total}                & \textbf{49} & \textbf{52} & \textbf{10} \\
+\bottomrule
+\end{tabular}
+\end{tablebox}
+
+\begin{itemize}
+  \item \textbf{Fixed (39).}
+    \begin{itemize}
+      \item \emph{Unnecessary calls (14):} e.g.\ \tool{get\_weather("Seoul")} for ``capital of South Korea?''.
+      \item \emph{Missed calls (14):} the baseline asked for details already given in the request.
+      \item \emph{Broken chains (6):} the second call is now made with the first call's result.
+      \item \emph{Wrong or invented tools (3):} e.g.\ \tool{calculate\_split\_parts} instead of \tool{calculator}.
+      \item \emph{Wrong answers (2):} no-tool questions where the baseline replied without a tool but gave no correct answer.
+    \end{itemize}
+  \item \textbf{Not fixed (10).}
+    \begin{itemize}
+      \item \emph{Chains (4):} three ``My friend in X only understands Fahrenheit'' requests stop after
+            \tool{get\_weather} and copy the single-step reply template, a sign of template memorisation. One price\,$\times$\,quantity request skips the calculator.
+      \item \emph{Arithmetic (4):} ``add $a$ and $b$, then multiply by $c$'' is sent as \tool{a + b * c} (twice),
+            since training always showed brackets; one invented \tool{divide} tool; one sign flip in the reply.
+      \item \emph{Knowledge (2):} wrong facts on no-tool questions, e.g.\ ``water freezes at 0\textdegree F''.
+    \end{itemize}
+  \item \textbf{Introduced (0).} Every request the baseline got right, LoRA also got right.
+\end{itemize}
+
+%-------------------------------------------------------------------
+\section*{4. Would a Better Prompt Be Enough?}
+\textbf{No.} An engineered prompt (explicit rules and two examples) lowered task success from 51\% to 48\%. It barely
+reduced unnecessary calls (15 $\rightarrow$ 13), doubled wrong-tool calls (5 $\rightarrow$ 11) and cut two-step
+success from 17\% to 6\%. The baseline's format was already correct; what it lacked was deciding \emph{whether} and
+\emph{which} tool to call, which the 0.5B model learned from examples but not from instructions.
+
+\newpage
+
+\vspace{-6pt}
+{\footnotesize
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}
 \bibitem{loraplus} S.~Hayou, N.~Ghosh, B.~Yu. LoRA+: Efficient low rank adaptation of large models. arXiv:2402.12354, 2024.
 \bibitem{lora} E.~J.~Hu et al. LoRA: Low-rank adaptation of large language models. ICLR, 2022.
 \bibitem{smolvlm} A.~Marafioti et al. SmolVLM: Redefining small and efficient multimodal models. arXiv:2504.05299, 2025.
 \bibitem{vqav2} Y.~Goyal et al. Making the V in VQA matter. CVPR, 2017.
 \bibitem{textvqa} A.~Singh et al. Towards VQA models that can read. CVPR, 2019.
+\bibitem{qwen25} Qwen Team. Qwen2.5 technical report. arXiv:2412.15115, 2024.
 \end{thebibliography}}
-
-\newpage
-\noindent {\Large \textbf{Part 2: LLM Agents: Tool Calling}}
 
 \end{document}

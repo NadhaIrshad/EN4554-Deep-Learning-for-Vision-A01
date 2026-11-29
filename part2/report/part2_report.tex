@@ -1,0 +1,128 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- spacing ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{7pt}
+
+% ---------- headings ----------
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+
+% ---------- lists ----------
+\setlist{topsep=2pt,itemsep=3pt,parsep=0pt,leftmargin=1.2em}
+\setlist[description]{font=\normalfont\bfseries,leftmargin=0pt,labelsep=0.5em,itemsep=3pt}
+\setlist[itemize,2]{label=--,itemsep=1pt,topsep=1pt,leftmargin=1.2em}
+
+% ---------- helpers ----------
+\definecolor{muted}{gray}{0.35}
+\newcommand{\tool}[1]{\texttt{#1}}
+\newcommand{\note}[1]{{\color{muted}#1}}
+\newenvironment{tablebox}{\par\vspace{2pt}\begin{center}\small}{\end{center}\vspace{-2pt}}
+
+\begin{document}
+
+% ---------- title ----------
+\begin{center}
+  {\Large\bfseries Part 2: Teaching a Small LLM to Call Tools with LoRA}\\[5pt]
+  Manawadu D.N.\ (220380J) \qquad Nadha M.I.\ (220409J)\\[4pt]
+  \rule{\textwidth}{0.4pt}
+\end{center}
+\vspace{-6pt}
+
+%-------------------------------------------------------------------
+\section{Experimental Setup}
+\begin{description}
+  \item[Agent.] Qwen2.5-0.5B-Instruct (494M), greedy decoding. Each step parses a \tool{<tool\_call>}, runs the
+        tool and returns the result. The loop stops on a plain-text reply or after 4 steps.
+  \item[Tools.] \tool{calculator}, \tool{convert\_units}, \tool{get\_weather}, \tool{get\_product\_price},
+        \tool{get\_calendar\_events}. Weather, prices and the calendar use made-up data, so a tool call is required.
+  \item[Data.] Template-generated: 687 train, 40 validation, 100 test. The test set has 77 tool requests (18 need two
+        chained calls) and 23 no-tool requests, with new phrasings, unseen cities and products, and new date formats.
+  \item[LoRA.] $r=16$, $\alpha=32$, dropout 0.05 on all attention and MLP projections (1.75\% of weights);
+        2 epochs, lr $2\times10^{-4}$ (cosine), effective batch 16, fp16; loss on assistant turns only; seed 42.
+\end{description}
+
+%-------------------------------------------------------------------
+\section{Results}
+\begin{tablebox}
+\captionof{table}{Baseline vs.\ LoRA on the 100 test requests (\%). \emph{Eng.\ prompt} is the untouched model with a
+longer, rule-based prompt.}\label{tab:main}
+\begin{tabular}{@{}l l ccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Measured on} & \textbf{Baseline} & \textbf{Eng.\ prompt} & \textbf{LoRA} \\
+\midrule
+Call validity \note{(well-formed \tool{<tool\_call>})} & 77 tool requests    & 81.8 & 84.4 & \textbf{100.0} \\
+Call accuracy \note{(right tool and arguments)}        & 77 tool requests    & 55.8 & 51.9 & \textbf{87.0}  \\
+Abstention \note{(no call when none is needed)}        & 23 no-tool requests & 34.8 & 43.5 & \textbf{100.0} \\
+\midrule
+Task success \note{(correct final answer)}             & all 100 requests    & 51.0 & 48.0 & \textbf{90.0}  \\
+\bottomrule
+\end{tabular}
+\end{tablebox}
+
+LoRA raises task success from \textbf{51\% to 90\%}. Every call the baseline attempted was already well-formed, so its
+lower validity comes only from requests where it never called a tool. After fine-tuning, all single-call lookups and
+conversions are correct, even for unseen entities and date formats. Two-step requests improve the most
+(17\% $\rightarrow$ 78\%) but remain the hardest.
+
+%-------------------------------------------------------------------
+\section{Failure Analysis}
+Every failure was read and assigned one type (Table~\ref{tab:fail}).
+
+\begin{tablebox}
+\captionof{table}{Number of failures by type.}\label{tab:fail}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Failure type} & \textbf{Baseline} & \textbf{Eng.\ prompt} & \textbf{LoRA} \\
+\midrule
+Called a tool it did not need & 15 & 13 & 0 \\
+Answered without calling      & 14 & 11 & 0 \\
+Stopped after the first call  & 10 &  9 & 4 \\
+Wrong or non-existent tool    &  5 & 11 & 1 \\
+Wrong argument                &  2 &  2 & 2 \\
+Wrong final answer            &  3 &  6 & 3 \\
+\midrule
+\textbf{Total}                & \textbf{49} & \textbf{52} & \textbf{10} \\
+\bottomrule
+\end{tabular}
+\end{tablebox}
+
+\begin{itemize}
+  \item \textbf{Fixed (39).} All unnecessary calls, e.g.\ \tool{get\_weather("Seoul")} for ``capital of South
+        Korea?''; all missed calls, where the baseline asked for details already given; 6 of 10 broken chains; and
+        3 of 5 wrong or invented tools.
+  \item \textbf{Not fixed (10).}
+    \begin{itemize}
+      \item \emph{Chains (4):} three ``My friend in X only understands Fahrenheit'' requests stop after
+            \tool{get\_weather} and copy the single-step reply template, a sign of template memorisation (train loss
+            $\approx$0.003, validation $\approx$0.022). One price\,$\times$\,quantity request skips the calculator.
+      \item \emph{Arithmetic (4):} ``add $a$ and $b$, then multiply by $c$'' is sent as \tool{a + b * c} (twice),
+            since training always showed brackets; one invented \tool{divide} tool; one sign flip in the reply.
+      \item \emph{Knowledge (2):} wrong facts on no-tool questions, e.g.\ ``water freezes at 0\textdegree F''.
+    \end{itemize}
+  \item \textbf{Introduced (0).} Every request the baseline got right, LoRA also got right.
+\end{itemize}
+
+%-------------------------------------------------------------------
+\section{Would a Better Prompt Be Enough?}
+\textbf{No.} An engineered prompt (explicit rules and two examples) lowered task success from 51\% to 48\%. It barely
+reduced unnecessary calls (15 $\rightarrow$ 13), doubled wrong-tool calls (5 $\rightarrow$ 11) and cut two-step
+success from 17\% to 6\%. The baseline's format was already correct; what it lacked was deciding \emph{whether} and
+\emph{which} tool to call, which the 0.5B model learned from examples but not from instructions.
+
+\end{document}
